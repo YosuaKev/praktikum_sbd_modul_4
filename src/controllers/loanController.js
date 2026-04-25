@@ -23,4 +23,15 @@ export const LoanController = {
       res.status(500).json({ error: err.message });
     }
   }
+,
+
+  async returnLoan(req, res) {
+    try {
+      const loanId = req.params.id;
+      const updated = await LoanModel.returnLoan(loanId);
+      res.json({ message: 'Buku berhasil dikembalikan', data: updated });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  }
 };

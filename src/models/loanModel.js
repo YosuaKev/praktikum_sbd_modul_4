@@ -17,8 +17,8 @@ export const LoanModel = {
 
       // 3. Catat transaksi peminjaman
       const loanQuery = `
-        INSERT INTO loans (book_id, member_id, due_date) 
-        VALUES ($1, $2, $3) RETURNING *
+        INSERT INTO loans (book_id, member_id, due_date, status) 
+        VALUES ($1, $2, $3, 'BORROWED') RETURNING *
       `;
       const result = await client.query(loanQuery, [book_id, member_id, due_date]);
 
@@ -41,5 +41,33 @@ export const LoanModel = {
     `;
     const result = await pool.query(query);
     return result.rows;
+  }
+,
+
+  async returnLoan(loan_id) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const loanRes = await client.query('SELECT * FROM loans WHERE id = $1 FOR UPDATE', [loan_id]);
+      if (!loanRes.rows.length) throw new Error('Loan not found');
+      const loan = loanRes.rows[0];
+      if (loan.status !== 'BORROWED') throw new Error('Loan is not in BORROWED status');
+
+      // Update loan status and return_date
+      const nowQuery = 'UPDATE loans SET status = $1, return_date = NOW() WHERE id = $2 RETURNING *';
+      const updatedLoanRes = await client.query(nowQuery, ['RETURNED', loan_id]);
+
+      // Increment book available_copies
+      await client.query('UPDATE books SET available_copies = available_copies + 1 WHERE id = $1', [loan.book_id]);
+
+      await client.query('COMMIT');
+      return updatedLoanRes.rows[0];
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
   }
 };

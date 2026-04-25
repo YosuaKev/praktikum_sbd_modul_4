@@ -23,4 +23,34 @@ export const MemberController = {
       res.status(400).json({ error: err.message });
     }
   }
+  ,
+
+  async getMemberById(req, res) {
+    try {
+      const member = await MemberModel.getById(req.params.id);
+      if (!member) return res.status(404).json({ error: 'Member not found' });
+      res.json(member);
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  },
+
+  async updateMember(req, res) {
+    try {
+      const updated = await MemberModel.update(req.params.id, req.body);
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  },
+
+  async deleteMember(req, res) {
+    try {
+      const deleted = await MemberModel.delete(req.params.id);
+      if (!deleted) return res.status(404).json({ error: 'Member not found' });
+      res.json({ message: 'Member deleted', data: deleted });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  }
 };
